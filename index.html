@@ -1,0 +1,52 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>古诗词背诵 · 高中新课标</title>
+<meta name="description" content="高中新课标必背古诗词背诵助手，涵盖必修及选择性必修全部篇目">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="app-header">
+  <h1>📜 古诗词背诵 <span>· 高中新课标</span></h1>
+  <div class="stats" id="stats">已掌握 0/46</div>
+</header>
+
+<main class="app-main">
+  <button class="back-btn-fixed" id="back-btn" style="display:none" title="返回列表">←</button>
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="search-input" placeholder="搜索篇名、作者、诗句…" autocomplete="off">
+    </div>
+    <select id="dynasty-select">
+      <option value="全部">全部朝代</option>
+    </select>
+    <div class="filter-btns">
+      <button class="filter-btn" data-type="诗">诗</button>
+      <button class="filter-btn" data-type="词">词</button>
+      <button class="filter-btn" data-type="文">文</button>
+      <button class="filter-btn" data-type="赋">赋</button>
+    </div>
+    <button class="random-btn" id="random-btn" title="随机一篇">🎲 随机</button>
+  </div>
+
+  <!-- Poem Grid -->
+  <div class="poem-grid" id="poem-grid"></div>
+
+  <!-- Detail View -->
+  <div class="poem-detail" id="detail"></div>
+
+  <!-- Reset -->
+  <div class="reset-container">
+    <button class="reset-btn" id="reset-btn">重置背诵进度</button>
+  </div>
+</main>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
