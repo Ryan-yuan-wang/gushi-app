@@ -251,6 +251,24 @@
     return null;
   }
 
+  function buildNotesHtml(poem) {
+    var notes = poem.notes || (typeof NOTES_DATA !== "undefined" && NOTES_DATA[poem.id]) || [];
+    if (notes.length === 0) return "";
+    var html = "<div class=\"section-label\">\u6CE8\u91CA</div><div class=\"notes-section\">";
+    for (var n = 0; n < notes.length; n++) {
+      var note = notes[n];
+      html += "<div class=\"note-item\">";
+      if (note.link) {
+        html += "<a class=\"note-term\" href=\"" + note.link + "\" target=\"_blank\" rel=\"noopener\">" + note.term + "</a>";
+      } else {
+        html += "<span class=\"note-term\">" + note.term + "</span>";
+      }
+      html += "<span class=\"note-desc\">" + note.desc + "</span></div>";
+    }
+    html += "</div>";
+    return html;
+  }
+
   // ==================== Unlearned View ====================
   function renderUnlearnedView(poem, container) {
     // Original text
@@ -280,6 +298,9 @@
       }
       html += "</div>";
     }
+
+    // Notes
+    html += buildNotesHtml(poem);
 
     // Action button
     html += "<div class=\"action-row\">" +
@@ -370,8 +391,8 @@
     var progress = quiz.currentIndex + 1;
     var total = quiz.totalLines;
 
-    var hint = currentLine.text.slice(0, 2);
     var lineLen = currentLine.text.length;
+    var answerChars = currentLine.text.match(/[\u4e00-\u9fff]/g) || [];
 
     // Build poem context: show already completed lines at the top
     var contextHtml = "<div class=\"quiz-context\">";
@@ -396,10 +417,9 @@
       "</div>" +
       contextHtml +
       "<div class=\"quiz-area\">" +
-      "<div class=\"quiz-prompt\">\u8BF7\u8F93\u5165\u4E0B\u4E00\u53E5\u8BD7\u6587\uFF08\u5171" + lineLen + "\u4E2A\u5B57\uFF09</div>" +
-      "<div class=\"quiz-hint\">\u63D0\u793A: \u201C" + hint + "\u2026\u201D</div>" +
+      "<div class=\"quiz-prompt\">\u6309\u9017\u53F7\u5206\u53E5\uFF0C\u9010\u5B57\u586B\u5165\u4E0B\u4E00\u53E5\uFF08\u5171" + answerChars.length + "\u4E2A\u5B57\uFF09</div>" +
+      buildCharQuizHtml(currentLine.text) +
       "<div class=\"quiz-input-row\">" +
-      "<input type=\"text\" id=\"quiz-input\" class=\"quiz-input\" placeholder=\"\u5728\u6B64\u8F93\u5165\u2026\" autocomplete=\"off\" autofocus>" +
       "<button id=\"quiz-submit\" class=\"primary-btn\">\u786E\u5B9A</button>" +
       "</div>" +
       "<button id=\"quiz-show\" class=\"text-btn\">\u770B\u7B54\u6848</button>" +
@@ -408,28 +428,267 @@
 
     content.innerHTML = html;
 
-    // Focus input
-    var input = document.getElementById("quiz-input");
-    if (input) input.focus();
+    bindCharGroupEvents();
 
     // Submit handler
     function handleSubmit() {
-      var userInput = document.getElementById("quiz-input");
-      if (!userInput) return;
-      var val = userInput.value.trim();
-      if (!val) return;
-      checkQuizAnswer(val);
+      checkCharQuiz();
     }
 
     document.getElementById("quiz-submit").addEventListener("click", handleSubmit);
 
-    document.getElementById("quiz-input").addEventListener("keydown", function (e) {
-      if (e.key === "Enter") handleSubmit();
-    });
-
     document.getElementById("quiz-show").addEventListener("click", function () {
       showQuizAnswer();
     });
+  }
+
+  function buildCharQuizHtml(lineText) {
+    var chars = lineText.split("");
+    var html = "<div class=\"char-quiz\" id=\"char-quiz\">";
+    var boxesHtml = "";
+    var groupOpen = false;
+    var charIdx = 0;
+    function flushGroup() {
+      if (!groupOpen) return;
+      html += "<span class=\"char-group\">" +
+        "<span class=\"char-boxes\">" + boxesHtml + "</span>" +
+        "<input class=\"char-group-input\" maxlength=\"24\" placeholder=\"\u8F93\u5165\u534A\u53E5\" autocomplete=\"off\">" +
+        "</span>";
+      boxesHtml = "";
+      groupOpen = false;
+    }
+    for (var i = 0; i < chars.length; i++) {
+      var ch = chars[i];
+      if (/[\u4e00-\u9fff]/.test(ch)) {
+        groupOpen = true;
+        boxesHtml += "<input class=\"char-input\" readonly tabindex=\"-1\" data-idx=\"" + charIdx + "\">";
+        charIdx++;
+      } else {
+        flushGroup();
+        html += "<span class=\"char-sep\">" + ch + "</span>";
+      }
+    }
+    flushGroup();
+    html += "</div>";
+    return html;
+  }
+
+  function bindCharQuizEvents() {
+    var quizEl = document.getElementById("char-quiz");
+    if (!quizEl) return;
+    var inputs = quizEl.querySelectorAll(".char-input");
+    var total = inputs.length;
+    if (total === 0) return;
+
+    function focusNext(current) {
+      for (var i = 0; i < total - 1; i++) {
+        if (inputs[i] === current) {
+          inputs[i + 1].focus();
+          break;
+        }
+      }
+    }
+    function focusPrev(current) {
+      for (var i = 1; i < total; i++) {
+        if (inputs[i] === current) {
+          inputs[i - 1].focus();
+          break;
+        }
+      }
+    }
+    function maybeAutoCheck() {
+      var filled = 0;
+      for (var j = 0; j < inputs.length; j++) {
+        if (inputs[j].value.trim()) filled++;
+      }
+      if (filled === total) checkCharQuiz();
+    }
+    function spreadChars() {
+      var val = input.value;
+      if (val.length <= 1) return;
+      var group = input.closest ? input.closest(".char-group") : null;
+      if (!group) return;
+      var groupInputs = group.querySelectorAll(".char-input");
+      var start = -1;
+      for (var g = 0; g < groupInputs.length; g++) {
+        if (groupInputs[g] === input) { start = g; break; }
+      }
+      if (start < 0) return;
+      var chars = val.split("");
+      for (var c = 0; c < chars.length && start + c < groupInputs.length; c++) {
+        groupInputs[start + c].value = chars[c];
+      }
+    }
+    function groupFilled(group) {
+      var groupInputs = group.querySelectorAll(".char-input");
+      for (var g = 0; g < groupInputs.length; g++) {
+        if (!groupInputs[g].value.trim()) return false;
+      }
+      return true;
+    }
+    function focusNextGroup() {
+      var groups = document.querySelectorAll(".char-quiz .char-group");
+      var currentGroup = input.closest ? input.closest(".char-group") : null;
+      for (var g = 0; g < groups.length; g++) {
+        if (groups[g] === currentGroup && g < groups.length - 1) {
+          var nextInputs = groups[g + 1].querySelectorAll(".char-input");
+          if (nextInputs.length) nextInputs[0].focus();
+          return;
+        }
+      }
+    }
+
+    for (var i = 0; i < total; i++) {
+      (function (input) {
+        input._composing = false;
+        input.addEventListener("compositionstart", function () {
+          input._composing = true;
+        });
+        input.addEventListener("compositionend", function () {
+          input._composing = false;
+          spreadChars();
+          var group = input.closest ? input.closest(".char-group") : null;
+          if (group && groupFilled(group)) {
+            focusNextGroup();
+          } else if (input.value.length > 0) {
+            focusNext(input);
+          }
+          maybeAutoCheck();
+        });
+        input.addEventListener("input", function () {
+          if (input._composing) return;
+          spreadChars();
+          var group = input.closest ? input.closest(".char-group") : null;
+          if (group && groupFilled(group)) {
+            focusNextGroup();
+          } else if (input.value.length > 0) {
+            focusNext(input);
+          }
+          maybeAutoCheck();
+        });
+        input.addEventListener("keydown", function (e) {
+          if (e.key === "Backspace" && input.value === "") {
+            e.preventDefault();
+            focusPrev(input);
+          }
+        });
+      })(inputs[i]);
+    }
+  }
+
+  function bindCharGroupEvents() {
+    var quizEl = document.getElementById("char-quiz");
+    if (!quizEl) return;
+    var groupInputs = quizEl.querySelectorAll(".char-group-input");
+    if (groupInputs.length === 0) return;
+
+    function fillGroup(groupInput) {
+      var group = groupInput.closest ? groupInput.closest(".char-group") : null;
+      if (!group) return;
+      var boxes = group.querySelectorAll(".char-input");
+      var chars = groupInput.value.replace(/[\u3000\s]/g, "").split("");
+      for (var i = 0; i < boxes.length && i < chars.length; i++) {
+        boxes[i].value = chars[i];
+      }
+    }
+    function groupFilled(group) {
+      var boxes = group.querySelectorAll(".char-input");
+      for (var i = 0; i < boxes.length; i++) {
+        if (!boxes[i].value.trim()) return false;
+      }
+      return true;
+    }
+    function maybeAutoCheck() {
+      var boxes = quizEl.querySelectorAll(".char-input");
+      var filled = 0;
+      for (var i = 0; i < boxes.length; i++) {
+        if (boxes[i].value.trim()) filled++;
+      }
+      if (filled === boxes.length) checkCharQuiz();
+    }
+    function focusNextGroupInput(current) {
+      for (var i = 0; i < groupInputs.length - 1; i++) {
+        if (groupInputs[i] === current) {
+          groupInputs[i + 1].focus();
+          return;
+        }
+      }
+    }
+
+    for (var i = 0; i < groupInputs.length; i++) {
+      (function (input) {
+        input._composing = false;
+        function handle() {
+          fillGroup(input);
+          var group = input.closest ? input.closest(".char-group") : null;
+          if (group && groupFilled(group)) {
+            input.value = "";
+            focusNextGroupInput(input);
+          }
+          maybeAutoCheck();
+        }
+        input.addEventListener("compositionstart", function () {
+          input._composing = true;
+        });
+        input.addEventListener("compositionend", function () {
+          input._composing = false;
+          handle();
+        });
+        input.addEventListener("input", function () {
+          if (!input._composing) handle();
+        });
+        input.addEventListener("keydown", function (e) {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            handle();
+          }
+        });
+      })(groupInputs[i]);
+    }
+    groupInputs[0].focus();
+  }
+
+  function checkCharQuiz() {
+    var quiz = state.quiz;
+    if (!quiz || quiz.completed) return;
+    var currentLine = quiz.lines[quiz.currentIndex];
+    var answerChars = currentLine.text.match(/[\u4e00-\u9fff]/g) || [];
+    var inputs = document.querySelectorAll(".char-quiz .char-input");
+    var feedback = document.getElementById("quiz-feedback");
+    if (!feedback) return;
+
+    var allFilled = true;
+    var allCorrect = true;
+    for (var i = 0; i < inputs.length; i++) {
+      var val = inputs[i].value.trim();
+      if (!val) allFilled = false;
+      var isRight = val === answerChars[i];
+      if (val && !isRight) allCorrect = false;
+      inputs[i].classList.toggle("char-correct", val === answerChars[i] && val !== "");
+      inputs[i].classList.toggle("char-wrong", val !== "" && val !== answerChars[i]);
+    }
+
+    if (!allFilled) {
+      feedback.className = "quiz-feedback wrong";
+      feedback.textContent = "\u8FD8\u6709\u7A7A\u6CA1\u6709\u586B\u5B8C";
+      return;
+    }
+
+    if (allCorrect) {
+      quiz.correctCount++;
+      feedback.className = "quiz-feedback correct";
+      feedback.textContent = "\u2713 \u6B63\u786E\uFF01";
+      var submitBtn = document.getElementById("quiz-submit");
+      if (submitBtn) submitBtn.disabled = true;
+      for (var j = 0; j < inputs.length; j++) inputs[j].disabled = true;
+      setTimeout(function () {
+        quiz.currentIndex++;
+        showQuizQuestion();
+      }, 600);
+    } else {
+      feedback.className = "quiz-feedback wrong";
+      feedback.textContent = "\u2717 \u4E0D\u5BF9\uFF0C\u7EA2\u8272\u5B57\u9700\u8981\u4FEE\u6539\uFF0C\u6539\u5B8C\u540E\u518D\u70B9\u786E\u5B9A";
+    }
   }
 
   function normalizeForCompare(s) {

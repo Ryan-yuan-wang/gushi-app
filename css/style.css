@@ -645,3 +645,130 @@ a:hover { text-decoration: underline; }
 #quiz-next {
   margin-left: 0.5rem;
 }
+
+/* ===== Char-by-char Quiz ===== */
+.char-quiz {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 0.85rem;
+  justify-content: center;
+  align-items: flex-start;
+  margin: 0.75rem 0 1rem;
+}
+.char-group {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.4rem 0.5rem;
+  background: #fff;
+  border: 1px solid #e0d8cc;
+  border-radius: 6px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  align-items: center;
+}
+.char-boxes {
+  display: inline-flex;
+  gap: 0.15rem;
+}
+.char-input {
+  width: 1.6em;
+  height: 2em;
+  min-width: 1.2em;
+  text-align: center;
+  font-size: 1.05rem;
+  font-family: inherit;
+  border: none;
+  border-bottom: 2px solid #d5cdc0;
+  background: #faf8f4;
+  color: #555;
+  outline: none;
+  padding: 0 0.1rem;
+  cursor: default;
+  transition: border-color 0.15s, color 0.15s;
+}
+.char-input.char-correct {
+  color: #2e7d32;
+  border-bottom-color: #4a9c6f;
+}
+.char-input.char-wrong {
+  color: #c62828;
+  border-bottom-color: #c62828;
+}
+.char-input:disabled {
+  color: #2e7d32;
+  border-bottom-color: #4a9c6f;
+  opacity: 0.85;
+}
+.char-group-input {
+  width: 12em;
+  max-width: 100%;
+  text-align: center;
+  font-size: 1rem;
+  font-family: inherit;
+  border: 1px solid #d5cdc0;
+  border-radius: 4px;
+  background: #fff;
+  padding: 0.25rem 0.4rem;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.char-group-input:focus {
+  border-color: #8b4513;
+}
+.char-sep {
+  font-size: 1rem;
+  color: #8b7355;
+  margin: 0 0.15rem;
+  user-select: none;
+  align-self: center;
+}
+
+@media (max-width: 600px) {
+  .char-input {
+    width: 1.4em;
+    font-size: 1rem;
+  }
+  .char-group-input {
+    width: 9em;
+  }
+  .char-quiz {
+    gap: 0.5rem 0.5rem;
+  }
+}
+/* ===== Notes ===== */
+.notes-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.25rem 0 0.5rem;
+}
+.note-item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.6rem;
+  align-items: baseline;
+  font-size: 0.85rem;
+  line-height: 1.7;
+  padding: 0.45rem 0.6rem;
+  background: #faf8f4;
+  border-left: 2px solid #d4a574;
+  border-radius: 0 4px 4px 0;
+}
+.note-term {
+  font-weight: 600;
+  color: #8b4513;
+  white-space: nowrap;
+}
+a.note-term {
+  text-decoration: none;
+  border-bottom: 1px dashed #c97b3d;
+}
+a.note-term:hover {
+  color: #6b3510;
+  text-decoration: underline;
+}
+.note-desc {
+  color: #555;
+  flex: 1;
+  min-width: 220px;
+}
